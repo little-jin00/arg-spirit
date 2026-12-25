@@ -4,6 +4,20 @@
     :class="{ 'fx-repaint': switching, 'talk-mode': talkOpen }"
     @click="onRootClick"
   >
+    <WhiteRoom v-if="roomOpen" @close="roomOpen=false;focusTalkInput()" />
+    <SessionReview v-if="review" :files="review==='files'" @close="closeReview" @maya="review=''; enterMayaScene()" @finish="finishReview" />
+    <div v-if="!dialogueActive && !review && !creditsPlaying && !store.choices.c6_ending && (store.choices.c3_persephone_granted || store.choices.c3_skip_gates || store.choices.c4_entered)" class="incident-tools">
+      <button @click.stop="review='files'">事件附件 / 只读</button>
+      <details @click.stop style="position:relative;z-index:5"><summary style="cursor:pointer">值班索引</summary>
+      <div style="position:absolute;right:0;background:#102021;color:#bfd7cd;width:min(34em,75vw);white-space:normal;padding:1em;line-height:1.8">
+      <p>B-2　cat /subjects/e-07/vitals.log → 按入舱日查门户访客。家属来信请回邮局找周寒转寄。</p>
+      <p>床旁　echo 你好 &gt; /subjects/e-07/console · 灯控查 /logs/ops_schedule.log，承诺人查工单交接签署栏。</p>
+      <p>事故补件　事件附件内核对 S12、离线备份及第二页。R06 特征见园区失物联。</p>
+      <p>档案　decrypt 后接完整路径可查看口令规则。输入 help 查命令。</p>
+      </div></details>
+      <button v-if="store.choices.c5_error_seen" @click.stop="enterChapter5">恢复会话</button>
+    </div>
+    <button v-if="!review && !dialogueActive && store.choices.sessionResult" class="incident-tools" @click.stop="review='story'">回看已归档会话</button>
     <div class="workspace">
       <div
         class="left-pane"
@@ -238,11 +252,23 @@
         @click.stop
       >
         <div class="talk-head">
-          <span class="talk-tag">{{ talkSpeaker }}</span>
+          <button v-if="mayaScene.active && mayaScene.chapter===4" class="talk-exit" :disabled="talkPending" @click="roomOpen=true">环境重建</button>
+          <span class="talk-tag">{{ talkSpeaker }}<small v-if="e07.active && !store.choices.e07_ended && !store.choices.e07_refused">　{{callSeconds}} s</small></span>
           <button
             class="talk-exit"
             @click="closeTalkPane"
           >回到左侧 ×</button>
+        </div>
+        <div v-if="mayaScene.active && mayaScene.mode==='code' && !talkBusy" class="family-relay">
+          <button class="talk-exit" v-for="s in ['我','喜欢','不喜欢','豌豆汤']" :key="s" @click="talkInput+=s;focusTalkInput()">{{s}}</button>
+        </div>
+        <div v-if="e07.active && store.choices.e07_daughter && !store.choices.e07_ended && !store.choices.e07_refused && !talkBusy && !store.choices.trace_expired" class="family-relay">
+          <button v-if="store.choices.girlNote && !store.choices.girlTold" class="talk-exit" @click="store.setChoice('girlTold',true)">转述：“我自己够得着开关了。”</button>
+          <p v-if="store.choices.girlTold">E-07　“那只矮凳终于可以收起来了。”</p>
+          <button v-if="!store.choices.cakeAllowed" class="talk-exit" @click="store.setChoice('cakeAllowed',true)">有什么话可以代为转达？</button>
+          <template v-else>E-07　“就帮我带这一句。生日那天，第一块给她自己。”
+            <button class="talk-exit" @click="store.setChoice('cakeSaved',true)">{{store.choices.cakeSaved?'已记下 · 可在周寒的信里转寄':'记下原话'}}</button>
+          </template>
         </div>
         <div
           ref="talkBodyRef"
@@ -402,10 +428,25 @@ import { C5_NODES, C6_NODES, CREDITS, E7_NODES, matchLenaTopic } from '../data/c
 import { E07_CONSOLE_SELF, E07_NODES } from '../data/e07'
 import { playEndingAmbient, speakChenWake, stopAllAudio, unlockAudio } from '../utils/endingAudio'
 import LockWindowClock from '../components/LockWindowClock.vue'
+import WhiteRoom from '../components/WhiteRoom.vue'
+import SessionReview from '../components/SessionReview.vue'
 import ParsePanel from '../components/ParsePanel.vue'
 
 const router = useRouter()
 const store = useGameStore()
+const roomOpen=ref(false)
+const review = ref('')
+function closeReview () {
+  review.value = ''
+  nextTick(focusInput)
+}
+function finishReview () {
+  review.value = ''
+  resetSceneState(7)
+  mayaScene.endingFirst = !!store.choices.sessionResult?.first && !store.choices.creditsSeen
+  store.setChoice('creditsSeen', true)
+  runNode('E7-00')
+}
 
 // 不要缓存 store.terminalLines 的数组引用：跨标签同步/重置会整份替换数组
 const reversedLines = computed(() => [...store.terminalLines].reverse())
@@ -503,6 +544,7 @@ function toggleCheat () {
   showCheat.value ? closeCheat() : openCheat()
 }
 function onKey (e) {
+  if (review.value || roomOpen.value) return
   // 右栏停住时，任意按键都算「继续」
   if (talkPending.value) {
     if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return
@@ -555,6 +597,24 @@ function closeParse () {
 // 独立小节点机：不占用 Maya 通道，也不依赖后面章节
 const e07 = reactive({ active: false, node: '', options: [], nlu: false, busy: false })
 let e07Seq = 0
+const callSeconds=ref(480)
+let callClock
+onMounted(()=>{
+  let last=Date.now()
+  callClock=setInterval(()=>{
+    const now=Date.now()
+    const delta=Math.max(0,Math.floor((now-last)/1000))
+    last+=delta*1000
+    if(!e07.active || talkCollapsed.value || document.hidden || !store.choices.e07_entered ||
+      store.choices.e07_ended || store.choices.e07_refused || ['E07-09','E07-10'].includes(e07.node))return
+    callSeconds.value=Math.max(0,callSeconds.value-delta)
+    if(!callSeconds.value){
+      endE07()
+      print('[SYS] 探视窗口已关闭。可重新呼叫，维持状态未变。','sys')
+    }
+  },1000)
+})
+onBeforeUnmount(()=>clearInterval(callClock))
 
 // 对话统一状态：两个节点机都从同一处驱动右栏
 const dialogueActive = computed(() => e07.active || mayaScene.active)
@@ -639,7 +699,7 @@ function applyE07Set (set) {
     } else {
       store.setChoice(k, v)
     }
-    // 两条收束作为邮件事件触发点；证据卡只在照做分支发放
+    // 两条收束分别触发邮件，证据按实际探视发放
     if (k === 'e07_ended') {
       store.addEvidence('ev_marta')
       store.markEvent(k)
@@ -647,6 +707,7 @@ function applyE07Set (set) {
       store.markEvent(k)
     }
   }
+  if (e07CanRequest()) store.addEvidence('ev_marta')
 }
 
 // ---------- 右栏「继续」：自动输出结束后停住，不自动推进 ----------
@@ -838,6 +899,10 @@ function endE07 () {
 }
 
 async function runE07 (id) {
+  if (['E07-09','E07-10'].includes(id) && (store.choices.trace_expired || (store.timerStart!==null && Date.now()>=store.timerStart+store.timerDuration))) {
+    print('[SYS] 处置被冻结。维持状态未变。','sys')
+    return endE07()
+  }
   // 深层菜单里的「不问了」：满足条件才进入请求，否则回到日常
   if (id === 'E07-05:skip') {
     return runE07(e07CanRequest() ? 'E07-07' : 'E07-03')
@@ -848,6 +913,8 @@ async function runE07 (id) {
   if (!node) return endE07()
   // 深层话题前置不足：统一走 E07-06，不出现「未解锁」，也不泄露答案
   if (node.prereq && !e07PrereqMet(node.prereq)) {
+    const clues={daughter:'门口那张表，他们填的几岁？',promiser:'交班的人在工单上写名字了吗？',light:'早晚各一次，他们照着排期来的。',visitor:'床旁终端应该有以前的探视次数。',why:'她在自己的工作日记里写过。',child:'门岗登记和床旁探视记录都要看。'}
+    print('[VOICE] '+clues[node.topic],'dim')
     return runE07('E07-06')
   }
   const seq = ++e07Seq
@@ -856,6 +923,7 @@ async function runE07 (id) {
   e07.options = []
   e07.nlu = false
   e07.node = id
+  if (id === 'E07-05' && store.choices.e07_entered) store.markFileRead('/subjects/e-07/console')
   if (id === 'E07-05') store.setChoice('e07_shallow_hits', 0)
   const willShow = !!(
     (node.lines && node.lines.length) ||
@@ -868,6 +936,12 @@ async function runE07 (id) {
   if (e07HasOutput && willShow) print(E07_SEP, 'dim')
   if (willShow) e07HasOutput = true
   let lines = node.lines || []
+  if(id==='E07-09'||id==='E07-10'){
+    const at=store.choices.e07DecisionAt || store.nextMailTime()
+    store.setChoice('e07DecisionAt',at)
+    applyE07Set(node.set)
+    lines=lines.map(line=>line.startsWith('呼吸停止')?at+' '+line:line)
+  }
   // 回避轮换三种说法：不连着原样重复，也不提具体文件
   if (node.avoid) {
     const count = Number(store.choices.e07_avoid_count || 0)
@@ -908,7 +982,9 @@ async function runE07 (id) {
     await typeLines(lines.map((t) => [t, e07Class(t)]), 520, () => seq !== e07Seq)
   }
   if (seq !== e07Seq) return
-  if (node.set) {
+  if(['E07-00','E07-01'].includes(id)) store.markFileRead('/subjects/e-07/console')
+  if(lines.length) store.setChoice('visitTranscript',[...new Set([...(store.choices.visitTranscript || []),...lines.filter(t=>t.startsWith('[VOICE]'))])])
+  if (node.set && !['E07-09','E07-10'].includes(id)) {
     let set = node.set
     // 同一个深层话题反复问，不重复累计深层回答数
     if (node.topic) {
@@ -923,7 +999,7 @@ async function runE07 (id) {
   if (node.footer) {
     print(
       node.footer === 'ended'
-        ? 'B-2 · 探视记录：1 · 22:41'
+        ? 'B-2 · 探视记录：1 · '+(store.choices.e07DecisionAt||'')
         : 'B-2 · 探视记录：1 · 她还在等',
       'subtitle'
     )
@@ -958,6 +1034,7 @@ async function runE07 (id) {
 // 进入顺序：先看两条收束的复访，再看是否已接通
 function triggerE07 () {
   if (!e07CanEnter() || e07.active) return false
+  callSeconds.value=480
   cancelContinue()
   store.setChoice('e07_nl_fail', 0)
   store.setChoice('e07_slot_fallback', false)
@@ -1125,10 +1202,8 @@ function enqueueLines (items, gap, shouldStop) {
   return sink
 }
 function printBlock (text, c = '') {
-  const items = text.split('\n').map((t) => ({ t, c }))
-  // 行间隔按文本长度自适应：总时长控制在 1.6 秒内，避免长文件让人等太久
-  const gap = Math.min(45, 1600 / Math.max(items.length, 1))
-  return enqueueLines(items, gap)
+  print(text,c)
+  return Promise.resolve()
 }
 function typeLines (items, delay = 420, shouldStop) {
   return enqueueLines(items.map(([t, c]) => ({ t, c })), delay, shouldStop)
@@ -1146,39 +1221,25 @@ async function typeOut (text, c = '', delay = 6) {
   }
 }
 
-// 读取大文件时的进度条：同一行原地推进，结束后保留终态
-async function readProgress (path, bytes) {
-  const idx = store.terminalLines.length
-  const width = 16
-  store.appendTermLines([{ t: `读取 ${path} …`, c: 'dim' }])
-  for (let i = 1; i <= width; i++) {
-    const cur = store.terminalLines[idx]
-    if (!cur) return
-    const pct = String(Math.round((i / width) * 100)).padStart(3, ' ')
-    cur.t = `读取 ${path}  ${'█'.repeat(i)}${'░'.repeat(width - i)}  ${pct}%`
-    await sleep(38)
-  }
-  const cur = store.terminalLines[idx]
-  if (cur) cur.t = `读取 ${path}  ${'█'.repeat(width)}  100% · ${bytes} 字节`
+
+function readFileText(path){
+  const raw=FILES[path]||''
+  if(path!=='/subjects/e-07/vitals.log')return raw
+  const c=store.choices
+  const state=c.e07_ended?'呼吸停止 · 探视记录 1 · 只读':c.e07_refused?'撤除请求未执行 · 维生继续':c.e07_entered?'床旁通话已接通':'无新探视记录'
+  return 'B-2 本轮更新　'+(c.e07DecisionAt||'')+' '+state+'\n────────\n'+raw
 }
-
-const BIG_FILE = 600
-
-// 大文件先走进度条，再吐正文；小文件保持原来的逐行打印
-function readBlock (text, path) {
-  const size = (text || '').length
-  if (size < BIG_FILE) return printBlock(text)
-  sink = sink.then(() => readProgress(path, size)).catch(() => {})
-  return printBlock(text)
+function archiveHint(path){
+  if(path.endsWith('maya_backup.enc'))return 'M13 双日索引 · 门岗登记（B-2 入舱日）在前，事故交接单关联事件在后 · YYYYMMDD × 2'
+  return (path.endsWith('dusk_archive.enc')?'论坛归档日':'园区开园日')+' · YYYYMMDD'
 }
-
 // 开机自检：逐字滚动，只在首次建立会话时播放
 async function selfTest () {
   const rows = [
     'SELF-TEST · CERES-OS 4.7.1',
     '  mem ................ 65536K  OK',
     '  disk ............... /dev/sda1  OK',
-    '  node ............... E-13/NODE-07  OK'
+    '  node ............... CR-PARK-07  OK'
   ]
   for (const row of rows) {
     await typeOut(row, 'dim', 5)
@@ -1273,7 +1334,7 @@ async function boot () {
   }
   printBlock(
     `CERES-REYNOLD SECURE SHELL v2.3.1
-连接建立 · 会话已加密 · 节点：E-13/NODE-07`,
+连接建立 · 会话已加密 · 节点：CR-PARK-07`,
     'dim'
   )
   if (isReconnect) {
@@ -1637,7 +1698,7 @@ function openFile (path) {
       fileNote.value = '已解密'
       return
     }
-    fileBody.value = `[encrypted] ${path}\nAES-256-GCM · 内容不可直接查看\n\n解密：decrypt ${name}`
+    fileBody.value = `[encrypted] ${path}\nAES-256-GCM · 内容不可直接查看\n\n解密：decrypt ${name}\n${archiveHint(path)}`
     fileNote.value = '已加密'
     return
   }
@@ -1669,7 +1730,7 @@ function openFile (path) {
     return
   }
 
-  fileBody.value = (FILES[path] || '').replace(/\{\{FP\}\}/g, store.fingerprint)
+  fileBody.value = readFileText(path).replace(/\{\{FP\}\}/g, store.fingerprint)
   applyReadHooks(path)
 }
 
@@ -1700,6 +1761,7 @@ function applyReadHooks (path) {
     }
   } else if (path === '/logs/e-09_fragments.log') {
     store.addEvidence('ev_e09_fragments')
+    store.setChoice('fridayRead',true)
   } else if (path === '/home/kessler/journal.txt') {
     store.addEvidence('ev_kessler_journal')
   } else if (path === '/home/kessler/maya-05.scan') {
@@ -1874,11 +1936,23 @@ async function playTransferLines (lines) {
 }
 
 async function runNode (id) {
+  if (id === 'C5-00' && store.choices.c5_error_seen) return enterChapter5()
+  if (id === 'C5-91' || id === 'C6-02') {
+    mayaScene.active = false
+    mayaScene.options = []
+    review.value = 'story'
+    return
+  }
   if (id === 'HUB') return backToHub()
   const node = NODES[id]
   if (!node) return backToHub()
   if (node.once && mayaScene.visited.has(id)) return backToHub()
   mayaScene.visited.add(id)
+  if (id === 'C4-01') roomOpen.value=true
+  if (id==='C4-14' && store.choices.c4_1_protocol_active) { print('[SYS] 协议已生效。锁窗起点不变。','dim');return backToHub() }
+  if (id === 'C4-11') store.setChoice('heardKnock',true)
+  if (id === 'C4-18' && !store.choices.heardKnock){ await typeLines([['叩。叩。　● ● ○','dim'],['……叩。　● ● ●','dim']],800);store.setChoice('heardKnock',true) }
+  if (id === 'C4-06') store.setChoice('mayaMother', true)
   if (node.chapter) mayaScene.chapter = node.chapter
   mayaScene.hub = node.hub || null
   mayaScene.options = []
@@ -1892,8 +1966,11 @@ async function runNode (id) {
   }
 
   let lines = node.lines || []
+  if (node.clock === 'minus12' && !store.choices.c4_1_wrong_code) {
+    lines = lines.map(t => t.includes('-00:12:00') ? '[SYS] 首次错误，未扣时。' : t)
+  }
   if (node.file) {
-    const content = (FILES[node.file] || '').replace(/\{\{FP\}\}/g, store.fingerprint)
+    const content = readFileText(node.file).replace(/\{\{FP\}\}/g, store.fingerprint)
     lines = content.split('\n')
   }
   if (node.byCount) {
@@ -1913,10 +1990,11 @@ async function runNode (id) {
   }
 
   const wasActive = !!store.choices.c4_1_protocol_active
+  const firstError = !store.choices.c4_1_wrong_code
   applyC4Set(node.set)
-  // 两个时钟只在这里改写：C4-14 启动锁窗，C4-15 扣追踪 12 小时
+  if (id==='C5-00') store.markEvent('host_seen')
   if (node.clock === 'lock' && !wasActive) store.startLockWindow()
-  if (node.clock === 'minus12') store.shortenTimer(12)
+  if (node.clock === 'minus12' && !firstError) store.shortenTimer(12 / 60)
 
   // 追踪已归零：进入终局选择时先压两句，六个选项全部不可用
   if (node.traceSuppress && store.choices.trace_expired) {
@@ -2016,6 +2094,7 @@ async function enterMayaScene () {
 
 // 第四、五、六章的断点续接：只读脚本层已有的状态键
 async function enterChapter5 () {
+  if (store.choices.c6_ending) return finishStory()
   resetSceneState(5)
   if (!store.choices.c5_error_seen) return runNode('C5-00')
   if (!store.choices.c5_entry_ready) return runNode('C5-01')
@@ -2074,6 +2153,18 @@ function handleActivationInput (raw) {
     (pea && soup && dislike) ||
     (soup && dislike) ||
     (dislike && anaphora)
+  if (store.choices.trace_expired || (store.timerStart !== null && Date.now() >= store.timerStart + store.timerDuration)) {
+    print('[SYS] 追踪已截止，无法激活协议。', 'err')
+    return runNode('C4-17')
+  }
+  if (/不是不喜欢|不讨厌|没有不喜欢|不确定|[?？]/.test(t) || (!ok && !/(喜欢|爱喝|好喝|想喝|love|like)/.test(t) && !dislike)) {
+    print('[SYS] 口令不完整。喜欢还是不喜欢？未提交。','dim')
+    return
+  }
+  if (!ok && !pea && !soup && !dislike) {
+    print('[SYS] 未识别有效词，未提交。可输入“再想想”返回。', 'dim')
+    return
+  }
   return runNode(ok ? 'C4-14' : 'C4-15')
 }
 
@@ -2095,7 +2186,7 @@ function handleC4Input (raw) {
   // 意图槽：命中即答，未命中累计两次后锁成固定选项
   const id = matchC4Topic(raw, {
     talkCount: Number(store.choices.talk_count || 0),
-    touchCount: Number(store.choices.touch_count || 0)
+    touchCount: Number(store.choices.touch_count || store.choices.heardKnock || 0)
   })
   if (id) {
     mayaScene.failStreak = 0
@@ -2274,7 +2365,7 @@ function cmdLs (arg) {
 function cmdDecrypt (arg) {
   if (!arg) {
     print('用法: decrypt <文件>', 'dim')
-    print('· 加密存档的口令由门户里的两处日期记录拼合，不在终端直接给出', 'dim')
+    print('· 每个存档独立编目。指定文件可查看索引规则。', 'dim')
     return
   }
   const path = resolveFile(arg, store.cwd)
@@ -2295,6 +2386,7 @@ function cmdDecrypt (arg) {
   }
   pendingDecrypt.value = path
   print(`[decrypt] ${path} · AES-256-GCM`, 'dim')
+  print(archiveHint(path),'dim')
   print('密码：', 'dim')
 }
 
@@ -2309,7 +2401,7 @@ function tryDecrypt (pwd) {
   // 只比较数字：允许 2019-07-19 / 20190719 / 两个日期用空格或连字符分隔
   const digits = (s) => String(s).replace(/\D/g, '')
   if (digits(pwd) !== digits(enc.password)) {
-    print('解密失败：密码错误', 'err')
+    print('解密失败：'+archiveHint(path), 'err')
     return
   }
   pendingDecrypt.value = null
@@ -2325,8 +2417,6 @@ function tryDecrypt (pwd) {
     store.addEvidence('ev_maya_backup')
     store.setChoice('c3_found_maya_partition', true)
     store.markEvent('maya_partition_found')
-    // 本次试玩的内容边界：maya-13-7-19 需通过 PERSEPHONE 控制台访问（第四、五章）
-    setTimeout(() => store.showDevNotice(), 2500)
   }
 }
 
@@ -2486,8 +2576,8 @@ function cmdCat (arg) {
     applyReadHooks(path)
     return
   }
-  const content = FILES[path].replace(/\{\{FP\}\}/g, store.fingerprint)
-  readBlock(content, path)
+  const content = readFileText(path).replace(/\{\{FP\}\}/g, store.fingerprint)
+  printBlock(content)
 
   // 文件读取的剧情钩子
   applyReadHooks(path)
@@ -2554,6 +2644,9 @@ function cmdExit () {
 </script>
 
 <style scoped>
+.family-relay { color:#b3d9c2; font-size:13px; padding:8px; max-height:22vh; overflow:auto }
+.incident-tools { align-self:flex-start; margin-bottom:6px }
+.incident-tools button,button.incident-tools { cursor:pointer; color:#90b69a; background:#081309; border:1px solid #27432d; padding:6px 12px }
 .terminal {
   height: 100vh;
   overflow: hidden;

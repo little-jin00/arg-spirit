@@ -3,6 +3,7 @@
     <h1 class="pg-title">
       权限申请
     </h1>
+    <button v-if="requested && !granted" @click="refreshApproval">查看审批状态</button>
     <p class="pg-sub">
       内部系统权限与区域访问须逐项申请，由对应节点审批人签署后生效
     </p>
@@ -20,7 +21,7 @@
         <div><dt>区域节点</dt><dd>{{ AUTH_SLIP.node }}（{{ AUTH_SLIP.zone }}）</dd></div>
         <div><dt>关联工单</dt><dd>{{ AUTH_SLIP.ticket }}</dd></div>
         <div><dt>审批人</dt><dd>{{ AUTH_SLIP.approver }}</dd></div>
-        <div><dt>签发时间</dt><dd>{{ AUTH_SLIP.issued }}</dd></div>
+        <div><dt>签发时间</dt><dd>{{ store.choices.grantTime || '旧档未记录' }}</dd></div>
         <div><dt>有效期</dt><dd>{{ AUTH_SLIP.valid }}</dd></div>
       </dl>
       <ul class="limits">
@@ -141,6 +142,7 @@
 
       <div class="field full">
         <label>事由与访问范围</label>
+        <div><button type="button" v-for="s in ['交接核对','私人分区','仅限只读']" :key="s" @click="form.reason+=s+' '">{{s}} ＋</button></div>
         <textarea
           v-model="form.reason"
           rows="4"
@@ -203,14 +205,16 @@ const submitted = ref(false)
 const requested = computed(() => !!store.choices.c3_persephone_request)
 const granted = computed(() => !!store.choices.c3_persephone_granted)
 
-onMounted(() => {
+function refreshApproval () {
   // 提交后刷新门户即视为审批完成：授权状态落在存档里
   if (requested.value && !granted.value) {
+    store.setChoice('grantTime',store.nextMailTime())
     store.setChoice('c3_persephone_granted', true)
     store.markEvent('ticket_permission_granted')
   }
   submitted.value = requested.value && !granted.value
-})
+}
+onMounted(refreshApproval)
 
 function submit () {
   const errs = []

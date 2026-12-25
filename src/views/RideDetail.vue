@@ -38,6 +38,7 @@
         >{{ ride.tag }}</span>
       </div>
       <p class="rp-slogan">{{ ride.slogan }}</p>
+      <RideArchive v-if="route.params.slug==='carousel'"/>
 
       <div class="rp-facts">
         <div class="rp-fact">
@@ -129,6 +130,7 @@
 </template>
 
 <script setup>
+import RideArchive from '../components/RideArchive.vue'
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import ShiningSun from '../components/ShiningSun.vue'

@@ -48,7 +48,7 @@ const INDEX = POSTS.map((post) => ({
   title: normalize(post.title),
   tag: normalize(post.tag),
   author: normalize(post.author),
-  keywords: normalize((post.keywords || []).join(' ')),
+  keywords: normalize([post.date,...(post.keywords || [])].join(' ')),
   body: normalize((post.body || []).join(' ')),
   replies: normalize((post.replies || []).map((r) => r.text).join(' '))
 }))

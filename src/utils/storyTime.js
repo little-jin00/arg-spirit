@@ -1,10 +1,8 @@
-// 剧情内时钟：2024-10-07 23:47:02（+08:00）为起点，按本次会话经过的真实时间推进
-// 邮件时间统一取触发那一刻的剧情时间，且保证单调递增
-export const STORY_BASE_MS = Date.UTC(2024, 9, 7, 15, 47, 2)
-const SESSION_START = Date.now()
+// 10-07 为历史会话中断日。当前调查发生在打印、维护与交接资料生成后。
+export const STORY_BASE_MS = Date.UTC(2024, 9, 17, 1, 0, 0)
 
-export function storyNow () {
-  return STORY_BASE_MS + Math.max(0, Date.now() - SESSION_START)
+export function storyNow (startedAt, now = Date.now()) {
+  return STORY_BASE_MS + Math.max(0, now - (startedAt ?? now))
 }
 
 export function formatStoryTime (ms) {

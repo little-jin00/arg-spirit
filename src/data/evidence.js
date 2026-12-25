@@ -25,19 +25,16 @@ export const EVIDENCE = {
     desc: '"我昨天去了超市。不对，我没有昨天。"日志中存在多处记忆矛盾与空白断片。最后一条："Maya。你还好吗？"'
   },
   ev_marta: {
-    title: 'E-07 的最后一段录音',
+    title: 'E-07 的探视录音',
     source: '终端 /subjects/e-07/console',
-    time: '22:33–22:41',
-    body: `[ARCHIVE] B-2 · 探视录音 · 22:33–22:41
-[VOICE] 他们说我睡了六年。
-[VOICE] 我记得的没有六年那么长。
+    time: '探视会话',
+    body: `[ARCHIVE] B-2 · 探视录音 · 已归档
+[VOICE] 他们说我睡了五年。
+[VOICE] 我记得的没有五年那么长。
 [VOICE] 他们现在叫我 E-07。以前不叫这个。
-[VOICE] 我想请你帮一件事。把维持关掉。
-[VOICE] 谢谢。
-[VOICE] 灯……关小一点。
-[SYS] 22:41 呼吸停止。探视记录：1。
+[SYS] 探视通话已登记。
 [END]`,
-    desc: '床旁设备自动归档的 8 分钟通话录音。她报了编号，说自己睡了六年，提出关掉维持；最后一句是「灯……关小一点」。系统标注：患者本人请求，探视记录 1。'
+    desc: '床旁设备归档的探视通话节选。维持状态另见处置记录。'
   },
   ev_maya05: {
     title: '扫描件 maya-05',
@@ -65,7 +62,7 @@ export const EVIDENCE = {
   },
   ev_maya_backup: {
     title: '加密分区索引 maya-13-7-19',
-    source: '终端 /home/kessler/maya_backup.enc（密码：Kessler日志中的日期）',
+    source: '终端 /home/kessler/maya_backup.enc（密码：M13 门岗登记日 + 关联事件日）',
     time: '最近重置 #117 · 2024-09-30',
     desc: '一个 type=mind.part 的私人分区，未挂载，访问需 PERSEPHONE 控制台。备注只有四个字："不要让她知道。"'
   },
@@ -85,7 +82,7 @@ export const EVIDENCE = {
     title: '她说你站过门外',
     source: 'M4-16 对话',
     time: '第四章',
-    desc: 'Maya 说你站过门外，说你的脚步很轻。你没有这段记忆，但你知道她说的是你。'
+    desc: 'Maya 说你站过门外，说你的脚步很轻。本机记录缺失。'
   },
   ev_kessler_queue: {
     title: '删除队列',
@@ -97,12 +94,12 @@ export const EVIDENCE = {
     title: '被撤回的那一天',
     source: '终端 /system/e-09/persona · 展开「已撤回」条目',
     time: '2024-10-03',
-    desc: '一条被撤回的记录。日期是 10 月 3 日，你不记得这一天；但你记得门里侧的样子。'
+    desc: '一条被撤回的记录。日期是 10 月 3 日，来源为门内侧的对讲记录。'
   },
   ev_e13_brain_log: {
     title: 'E-13 的神经日志',
     source: '终端 /system/e-13/brain',
     time: '2024-10-07',
-    desc: '你在 10 月 7 日进园，搜索的是一个人。日志没有写他是谁。'
+    desc: '你在 10 月 7 日进园，搜索的是一个人。搜索栏中有陈默的名字。'
   }
 }

@@ -15,13 +15,16 @@
       </nav>
 
       <h1>旋转木马</h1>
+      <p v-if="store.choices.parkSector">示范园区 · 星光回旋　／　M2 员工维护通道</p>
+      <details @toggle="$event.target.open && reveal()"><summary style="cursor:pointer">打印预览 · 含维护附言</summary>
+      旧控制台外侧设个人物品袋。底板另见返修联 RC-05。<br>维护联系 marcus.thorne@ceres-reynold.com<br>低频诱导场参数 2.3Hz alpha wave modulation　／　潜意识采集模块正常运行中</details>
       <p class="sub">余晖乐园 · 家庭游乐设施（示范园区）</p>
       <p class="intro">
-        经典双层旋转木马，落成于2018年开园之际。纯手工雕花木马 × 24匹，
+        经典双层旋转木马，落成于2018年开园之际。纯手工雕花木马 × 68匹，
         配以瑞士八音盒机芯，是余晖乐园最受欢迎的家庭游乐设施之一。
       </p>
       <ul class="info">
-        <li>运营时间：09:30 – 18:00</li>
+        <li>早期示范运营时间：09:30 – 18:00（现行闭园时间以园区公告为准）</li>
         <li>身高限制：1.1m 以上可独自乘坐</li>
         <li>票价：included in 通票</li>
         <li>建议游玩时长：8 分钟</li>
@@ -53,6 +56,11 @@ import CeresHeader from '../components/CeresHeader.vue'
 const store = useGameStore()
 const found = ref(false)
 
+function reveal () {
+  found.value=true
+  store.addEvidence('ev_carousel_memo')
+  store.setChoice('c2_carousel_found',true)
+}
 function checkSelection () {
   const sel = window.getSelection().toString()
   if (!found.value && /低频诱导|marcus\.thorne|员工维护通道/.test(sel)) {

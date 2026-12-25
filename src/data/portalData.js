@@ -123,7 +123,7 @@ export const TICKETS = [
     priority: '—',
     owner: 'm.thorne',
     created: '2024-09-30 02:21',
-    trigger: '账号休眠满 5 年，按交接规范转入资产交接流程。',
+    trigger: '原责任人离岗，旧项目进入交接期，按交接规范转入资产交接流程。',
     area: 'B3 · 受试者安置区',
     note: '等待 PERSEPHONE 控制台（内部权限控制台）授权。授权前不得挂载、读取或导出该分区。',
     handover: '交接记录：原责任人 kessler.s 已签字；备注「家属不再探视」。',

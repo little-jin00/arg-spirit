@@ -2,7 +2,7 @@
   <main class="records">
     <header class="rec-head">
       <div>
-        <h1>记录</h1>
+        <h1>结局记录</h1>
         <p>已归档的会话。未解锁的条目不会显示内容。</p>
       </div>
       <nav class="rec-nav">
@@ -11,6 +11,15 @@
       </nav>
     </header>
 
+    <div class="actions">
+      <button v-if="store.choices.c6_ending && store.terminalUnlocked" @click="resume">继续调查</button>
+      <button v-if="store.arg_endings_v1.length" @click="restart=true">新一轮</button>
+      <div v-if="restart">
+        <p>将清除当前调查的证据、邮件、权限和计时。保留结局记录和独立调查笔记。</p>
+        <button @click="restart=false">取消</button><button @click="newRound">确认重新开始</button>
+      </div>
+      <p v-if="store.choices.c6_ending">继续调查保留本轮探视决定与剩余时间，重新选择最终处置。</p>
+    </div>
     <ul class="rec-list">
       <li
         v-for="e in ENDINGS"
@@ -23,7 +32,7 @@
           :disabled="!unlocked(e.id)"
           @click="toggle(e.id)"
         >
-          <span class="rec-id">{{ unlocked(e.id) ? `第 ${orderOf(e.id)} 个` : '—' }}</span>
+          <span class="rec-id">{{ unlocked(e.id) ? `首次解锁 · 第 ${orderOf(e.id)} 个` : '—' }}</span>
           <span class="rec-line">{{ unlocked(e.id) ? e.line : '— 未记录 —' }}</span>
           <span class="rec-arrow">{{ unlocked(e.id) ? (openId === e.id ? '−' : '+') : '·' }}</span>
         </button>
@@ -31,15 +40,14 @@
           v-if="openId === e.id && unlocked(e.id)"
           class="rec-detail"
         >
-          <div
-            v-for="(line, i) in e.last"
-            :key="i"
-            class="rec-last"
-          >{{ line }}</div>
-          <div
-            v-if="e.subtitle"
-            class="rec-sub"
-          >{{ e.subtitle }}</div>
+          <template v-if="store.archives[e.id]?.length">
+            <details v-for="(scene,index) in store.archives[e.id]" :key="index" :open="index===0">
+              <summary>本结局归档 #{{store.archives[e.id].length-index}}　{{notes[scene.note]}}</summary>
+              <p v-for="(line,i) in scene.lines" :key="i" style="white-space:pre-line">{{line}}</p>
+              <div v-for="row in scene.receipt" :key="row">{{row}}</div>
+            </details>
+          </template>
+          <p v-else>旧版归档 · 仅保存结局编号，具体选择未记录。</p>
         </div>
       </li>
     </ul>
@@ -52,13 +60,33 @@
 </template>
 
 <script setup>
+import { useRouter } from 'vue-router'
 import { ref } from 'vue'
 import { useGameStore } from '../stores/game'
+import { notes } from '../data/disposition'
 import { ENDINGS } from '../data/chapters567'
 
 const store = useGameStore()
 store.init()
 
+const router=useRouter()
+const restart=ref(false)
+function resume(){
+  const c=store.choices
+  for(const k of ['sessionResult','c6_choice','c6_ending','creditsSeen','c6_message','c6_left_message','bedB4Verified']) delete c[k]
+  c.c5_entry_ready=true
+  c.c5_error_seen=true
+  c.reviewStep=c.c5_1_continue?5:0
+  c.attempt=(c.attempt||0)+1
+  store.persist()
+  router.push('/inside/admin/terminal')
+}
+function newRound(){
+  store.resetAll()
+  sessionStorage.removeItem('arg_terminal_session')
+  store.persist()
+  router.push('/inbox')
+}
 const openId = ref('')
 
 function unlocked (id) {
@@ -76,6 +104,10 @@ function toggle (id) {
 </script>
 
 <style scoped>
+.actions button{background:#102119;color:#acdbc0;border:1px solid #466450;padding:8px 13px;margin:5px;cursor:pointer}
+.actions p{font-size:13px;color:#95ac9d}
+summary{cursor:pointer}
+
 .records {
   min-height: 100vh;
   background: #050805;

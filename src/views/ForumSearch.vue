@@ -48,7 +48,7 @@
         class="s-empty"
       >
         没有找到匹配的帖子。<br />
-        2017 年换服务器后，大部分旧帖没有恢复；换一个说法，或试试上面的词。
+        2017 年换服务器后，大部分旧帖没有恢复；也可以按作者或日期查找。<br><router-link to="/forum/search?q=借把小十字">作者 · 借把小十字</router-link>　<router-link to="/forum/search?q=20190719">日期 · 2019-07-19</router-link>
       </div>
 
       <table

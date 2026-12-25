@@ -35,8 +35,8 @@ export const E07_NODES = {
 
   'E07-02': {
     lines: [
-      '[VOICE] 他们说我睡了六年。',
-      '[VOICE] 我记得的没有六年那么长。',
+      '[VOICE] 他们说我睡了五年。',
+      '[VOICE] 我记得的没有五年那么长。',
       '[VOICE] 我记得有人答应过我，很快就回来。',
       '[VOICE] 后来就没有人了。'
     ],
@@ -79,7 +79,7 @@ export const E07_NODES = {
   'E07-05a': {
     lines: [
       '[VOICE] 她十一岁。',
-      '[VOICE] 记录上写六岁。他们连这个都写错。',
+      '[VOICE] 门口那张表写六岁。那是五年前。',
       '[VOICE] 别让她进来。'
     ],
     topic: 'daughter',
@@ -104,7 +104,7 @@ export const E07_NODES = {
     lines: [
       '[VOICE] 早上六点，晚上六点。',
       '[VOICE] 亮四十分钟。我数过。',
-      '[VOICE] 亮着的时候，我知道外面还是白天。'
+      '[VOICE] 那是评估灯。床头那盏小的才是留给我的，别关。'
     ],
     topic: 'light',
     prereq: 'read:/logs/ops_schedule.log',
@@ -193,7 +193,7 @@ export const E07_NODES = {
       '镇静停止。维生支持逐步撤除。',
       '[VOICE] 谢谢。',
       '[VOICE] 灯……关小一点。',
-      '22:41 呼吸停止。探视记录：1。',
+      '呼吸停止。探视记录：1。',
       '[ARCHIVE] 通话录音已归档。'
     ],
     set: { e07_ended: true },

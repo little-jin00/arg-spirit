@@ -3,6 +3,7 @@
     <h1 class="pg-title">
       文件中心
     </h1>
+    <PortalCheck docs/>
     <p class="pg-sub">
       受控文件阅览 · 下载与打印须登记 · 版本以本页为准
     </p>
@@ -178,6 +179,7 @@
 </template>
 
 <script setup>
+import PortalCheck from '../../components/PortalCheck.vue'
 import { computed, ref } from 'vue'
 import PortalLayout from '../../components/PortalLayout.vue'
 import { useGameStore } from '../../stores/game'

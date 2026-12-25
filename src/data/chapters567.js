@@ -11,7 +11,7 @@ export const C5_NODES = {
       `[ERROR] INPUT DEVICE: none`,
       `[INFO]  INPUT STREAM: active (source unresolved)`,
       `[INFO]  HOST: SUBJECT E-13 · stable`,
-      `[WARN]  PERSONALITY OVERLAY: integrity 61%`
+      `[WARN]  PERSONALITY OVERLAY FILE: integrity 61%`
     ],
     set: { c5_error_seen: true },
     next: 'C5-01'
@@ -53,7 +53,7 @@ export const C5_NODES = {
     lines: [
       `[已撤回] 2024-10-03 · 他来找我。我隔着门听见他叫我。我没开门。`,
       `[SYS] 条目与你的记忆冲突：2024-10-03。`,
-      `[SYS] 你不记得这一天。`
+      `[SYS] 本机没有该日记录。`
     ],
     set: { ev: 15 },
     next: 'C5-90'
@@ -123,7 +123,7 @@ export const C5_NODES = {
       `"A.C.的清理挂在追踪时钟上。72小时，从你第一次露头算。"`,
       `"不是从今天算。你前面已经用掉了一些。"`,
       `"锁窗是另一回事。它只锁文件，不保护你。"`,
-      `"你可以在那之前做三件事之一。或者什么都不做。"`,
+      `"那之前，你可以选一次。也可以什么都不做。"`,
       `"选择权在你。"`
     ],
     next: 'C5-31'
@@ -157,9 +157,9 @@ export const C5_NODES = {
     chapter: 5,
     lines: [
       `"发信的人。"`,
-      `"我没见过他。"`,
+      `"没见过面。我认得他的声音。"`,
       `"他找过很多人。有的人回了，有的人没回。"`,
-      `"你是回了的那个。"`
+      `"我知道他写过那封信。你也写过一封，没寄。"`
     ],
     next: 'C5-31'
   },
@@ -406,7 +406,7 @@ export const C6_NODES = {
     chapter: 6,
     type: 'end',
     lines: [`我在哪里。`, `……我记得我在找一个人。`],
-    subtitle: '他醒了。他不记得自己找过谁。',
+    subtitle: '出院物品已签收。',
     ending: 'C'
   },
 
@@ -529,7 +529,7 @@ export const ENDINGS = [
   {
     id: 'C',
     subtitle: '他醒了。他不记得自己找过谁。',
-    line: '你把自己拿掉了。',
+    line: '覆盖层已移除。',
     last: ['我在哪里。', '……我记得我在找一个人。', '他醒了。他不记得自己找过谁。']
   },
   {

@@ -12,7 +12,12 @@ const debugRoutes = import.meta.env.DEV
   : []
 
 const routes = [
-  { path: '/', redirect: '/park' },
+  {
+    path: '/',
+    name: 'welcome',
+    component: () => import('../views/WelcomeView.vue'),
+    meta: { theme: 'system', title: '余晖乐园 · 沉浸式网页解谜游戏', skipVisit: true }
+  },
   {
     // Layer 0：开场邮箱（纯前端模拟网页邮箱）
     path: '/inbox',
@@ -258,7 +263,10 @@ router.afterEach((to) => {
   if (to.meta.skipVisit) return
   const site = siteOfRoute(to)
   if (!site) return
-  useGameStore().recordVisit(site)
+  const game=useGameStore()
+  game.choices.storyStart ??= Date.now()
+  game.recordVisit(site)
+  game.advanceDelivery(to.path)
 })
 
 export default router

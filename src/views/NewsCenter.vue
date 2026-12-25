@@ -2,15 +2,17 @@
   <div class="news">
     <header class="n-head">
       <router-link
-        to="/"
+        to="/park"
         class="back"
       >← 返回首页</router-link>
       <span>新闻中心</span>
     </header>
 
     <div class="n-list">
+      <input v-model="query" type="search" placeholder="搜索新闻与历史索引" aria-label="搜索新闻与历史索引" style="padding:12px;width:100%;box-sizing:border-box">
+      <p v-if="query && results.some(i=>i.to==='/news/reporter-statement')">历史索引命中 · 10 月 3 日到访记录</p>
       <router-link
-        v-for="item in news"
+        v-for="item in results"
         :key="item.title"
         :to="item.to || '#'"
         class="n-item"
@@ -27,6 +29,9 @@
 </template>
 
 <script setup>
+import { ref,computed } from 'vue'
+const query=ref('')
+const results=computed(()=>news.filter(i=>(i.title+(i.to==='/news/reporter-statement'?'陈默 陈某 记者 失联 10月3日':'')).includes(query.value.replace(/\s/g,''))))
 const news = [
   { date: '2024-10-08', title: '万圣节夜场预告：惊魂古堡限时开放', to: '/park/news/halloween-2024' },
   { date: '2024-09-30', title: '国庆假期家庭套餐特惠', to: '/park/news/national-day-package' },

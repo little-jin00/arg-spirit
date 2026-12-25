@@ -16,14 +16,15 @@ let syncingFromStorage = false
 // 归零那一刻的四行：终端历史与全屏覆盖层共用同一份原文
 export const TRACE_ZERO_LINES = [
   { t: '[SYS] 追踪时钟归零。', c: 'sys' },
-  { t: '[SYS] 会话标记 P1 · 身份确认：E-13 / 覆盖层来源 E-09。', c: 'sys' },
+  { t: '[SYS] 会话标记 P1 · 会话已定位，等待复核。', c: 'sys' },
   { t: '[A.C.] 找到了。别再换浏览器了。', c: 'ac' },
-  { t: '[SYS] 复核窗口：48 小时。窗口内不执行清理。', c: 'sys' }
+  { t: '[SYS] 处置权限冻结，复核结束后清理。', c: 'sys' }
 ]
 
 export const useGameStore = defineStore('game', {
   state: () => ({
     progress: 'ch1',
+    archives: {},
     arg_endings_v1: [], // 已解锁结局（跨周目保留）
     arg_ng_plus: false, // 二周目标记
     evidenceIds: [],
@@ -137,6 +138,7 @@ export const useGameStore = defineStore('game', {
       }
       // 结局记录与二周目标记单独存放：清档后仍保留，供回看与 post_credit 使用
       try {
+        this.loadArchives()
         const endings = JSON.parse(localStorage.getItem('arg_endings_v1') || '[]')
         this.arg_endings_v1 = Array.isArray(endings) ? endings : []
       } catch (e) {
@@ -164,6 +166,9 @@ export const useGameStore = defineStore('game', {
       if (this.mail.delivered.includes('chen') && !this.mail.read.includes('chen')) {
         this.mail.read.push('chen')
       }
+      if (this.visits.length || this.introSeen) this.choices.storyStart ??= Date.now()
+      if (this.mail.delivered.includes('m08a')) this.choices.relayContact=true
+      if (!this.choices.directConsent) this.contacts.known=this.contacts.known.filter(k=>k.addr!=='dengmama@postbox.com')
       this.seedMail()
       // 老档补齐：已投递但没记过剧情时间的邮件，按当前剧情时间补一遍，避免继续显示写死日期
       this.backfillMailTimes()
@@ -182,8 +187,13 @@ export const useGameStore = defineStore('game', {
       ) {
         this.choices.c3_terminal_token_bypass = true
       }
+      const result=this.choices.sessionResult
+      if(result?.id && Array.isArray(result.lines)){
+        if(!this.archives[result.id]?.length)this.archiveScene(result)
+        this.unlockEnding(result.id)
+      }
       this._loaded = true
-      this.$subscribe(() => this.persist())
+      this.$subscribe(() => this.persist(), { flush:'sync', detached:true })
       this.persist()
     },
     // 跨标签页同步：站内链接会在新标签打开，各标签各有一份 Pinia 状态。
@@ -197,6 +207,14 @@ export const useGameStore = defineStore('game', {
         const save = JSON.parse(raw)
         if (save.version !== SAVE_VERSION) return
         syncingFromStorage = true
+        this.loadArchives()
+        for (const [key,prop] of [['arg_read_files_v1','readFiles'],['arg_endings_v1','arg_endings_v1']]) {
+          try {
+            const list = JSON.parse(localStorage.getItem(key) || '[]')
+            if (Array.isArray(list)) this[prop] = list
+          } catch { /* retain in-memory list */ }
+        }
+        this.arg_ng_plus = localStorage.getItem('arg_ng_plus') === '1'
         this.progress = save.progress ?? this.progress
         this.evidenceIds = save.evidenceIds ?? this.evidenceIds
         this.choices = save.choices ?? this.choices
@@ -270,6 +288,18 @@ export const useGameStore = defineStore('game', {
       if (!this.evidenceIds.includes(id)) this.evidenceIds.push(id)
     },
     // 结局解锁：去重写入，独立于 arg_save_v1
+    loadArchives () {
+      try {
+        const a = JSON.parse(localStorage.getItem('arg_scenes_v1') || '{}')
+        if (a && typeof a === 'object' && !Array.isArray(a)) this.archives = a
+      } catch { this.archives = {} }
+    },
+    archiveScene (r) {
+      this.loadArchives()
+      const list = this.archives[r.id] || []
+      this.archives[r.id] = [r, ...list.filter(x => JSON.stringify(x)!==JSON.stringify(r))].slice(0,16)
+      try { localStorage.setItem('arg_scenes_v1', JSON.stringify(this.archives)) } catch { /* memory only */ }
+    },
     unlockEnding (id) {
       if (!id || this.arg_endings_v1.includes(id)) return
       this.arg_endings_v1.push(id)
@@ -417,7 +447,7 @@ export const useGameStore = defineStore('game', {
     nextMailTime (offsetMs = 0) {
       const t = Math.max(
         STORY_BASE_MS,
-        storyNow() + offsetMs,
+        storyNow(this.choices.storyStart) + offsetMs,
         (this.mail.lastTime || 0) + 1000
       )
       this.mail.lastTime = t
@@ -450,6 +480,12 @@ export const useGameStore = defineStore('game', {
       })
     },
     // 打开邮箱时先扫描再投递；scanMail 仍保留，作为漏触发时的兜底
+    advanceDelivery (path) {
+      const c = this.choices
+      if (!c.cakeDelivered || c.cakeConfirmed || c.c6_ending || c.trace_expired ||
+          (this.timerStart !== null && Date.now() >= this.timerStart + this.timerDuration)) return
+      if (path.startsWith('/inside/') || path.startsWith('/forum/')) this.markEvent('cake_forwarded')
+    },
     openInbox () {
       this.scanMail()
       this.flushMail()
@@ -465,12 +501,17 @@ export const useGameStore = defineStore('game', {
       for (const q of due) {
         if (this.mail.delivered.includes(q.id)) continue
         this.mail.delivered.unshift(q.id)
+        if(q.id==='m08a')this.setChoice('relayContact',true)
+        if(q.id==='extract_receipt') this.setChoice('extractReceived',true)
+        if(q.id==='cake_office') this.setChoice('cakeDelivered',true)
+        if(q.id==='cake_ack') this.setChoice('cakeConfirmed',true)
         this.mail.times[q.id] = q.time || this.nextMailTime()
         const m = this.mailById(q.id)
         if (m && m.addr) this.addContact(m.addr)
       }
     },
     markMailRead (id) {
+      // 读信仅改变已读状态。转交由离开邮箱后的调查事件推进。
       if (id && !this.mail.read.includes(id)) this.mail.read.push(id)
     },
     // 老档迁移：只给非初始邮件补时间，初始五封保留"10月x日"的相对历史
@@ -509,8 +550,10 @@ export const useGameStore = defineStore('game', {
               .replace(/\{\{e09SentTime\}\}/g, e09SentTime)
               .replace(/\{\{baseTime\}\}/g, formatStoryTime(STORY_BASE_MS))
           : v
+      const direct = this.choices.directConsent && ['m08a','m08b','m08c'].includes(mail.id)
       return {
         ...mail,
+        ...(direct ? {from:'等妈妈回家', addr:'dengmama@postbox.com'} : {}),
         time,
         subject: fill(mail.subject),
         preview: fill(mail.preview),
@@ -534,8 +577,11 @@ export const useGameStore = defineStore('game', {
       if (!this.mail.delivered.includes(mail.id)) this.mail.delivered.unshift(mail.id)
     },
     sendMail ({ to, subject, body }) {
+      if (this.choices.trace_expired || this.choices.c6_ending ||
+          (this.timerStart !== null && Date.now() >= this.timerStart + this.timerDuration)) return null
       const addr = String(to || '').trim().toLowerCase()
       if (!addr) return null
+      if (addr==='dengmama@postbox.com' && !this.choices.directConsent) return null
       const hadSent = this.mail.sent.some((s) => s.to === addr)
       const entry = {
         id: 'sent-' + Date.now(),
@@ -557,7 +603,7 @@ export const useGameStore = defineStore('game', {
           this.mail.threads.editor = rule.id
           this.queueMail(rule.mail, true)
         }
-      } else if (addr === 'dengmama@postbox.com') {
+      } else if (addr === 'dengmama@postbox.com' || addr === 'relay07@nanan-weekly.com') {
         this.addContact(addr)
         if (this.mail.delivered.includes('m08a')) this.markEvent('m08a_replied')
       } else if (addr === 'ceo@ceres-reynold.com') {
@@ -620,13 +666,15 @@ export const useGameStore = defineStore('game', {
       this.persist()
     },
     resetAll () {
+      const prior=this.choices.sessionResult
       localStorage.removeItem(STORAGE_KEY)
       this.saveMismatch = false
       this.saveBlocked = false
       this.saveVersionSeen = ''
       this.progress = 'ch1'
       this.evidenceIds = []
-      this.choices = {}
+      this.choices = prior?.id ? {previousReceipt:{id:prior.id,note:prior.note,number:this.arg_endings_v1.indexOf(prior.id)+1}} : {}
+      this.choices.storyStart = Date.now()
       this.timerStart = null
       this.timerDuration = INITIAL_DURATION
       this.lockStart = null

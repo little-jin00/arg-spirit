@@ -31,7 +31,7 @@ export const PARSE_ENTRIES = {
       { text: 'E-07 在 B-2 的维生记录，入舱 2019-07-19。' }
     ],
     notes: [
-      { text: '持续维生第 1,915 天；镇静 2.1 mg/kg/h；家属探视 0 次。' },
+      { text: '2024-10-14 历史采样（非实时）持续维生；镇静 2.1 mg/kg/h；家属探视 0 次。' },
       {
         text: '床旁 console 为单向文本输入，用途写「探视留言」。',
         choice: 'c4_entered'
@@ -117,7 +117,7 @@ export const PARSE_ENTRIES = {
       { text: 'Maya 节点的删除队列与控制台信息。' }
     ],
     notes: [
-      { text: 'E-07 已完成；E-10 待执行；Maya 暂停。' },
+      { text: 'E-07 旧样本任务完成，床旁维持另记。E-10 待执行，Maya 暂停。' },
       { text: '操作人 k.s；最近访问 2024-09-30 02:14。' }
     ],
     related: [
@@ -154,7 +154,7 @@ export const PARSE_ENTRIES = {
 
   '/home/kessler/maya_backup.enc': {
     what: [
-      { text: '私人分区索引，需密码。' }
+      { text: '私人分区索引，查门岗与事故交接单的 M13 双日索引。' }
     ],
     notes: [
       { text: 'maya-13-7-19；type=mind.part；挂载状态「未挂载」。' },
@@ -227,7 +227,7 @@ export const PARSE_ENTRIES = {
     ],
     notes: [
       { text: '保留项：气味、声音、情绪。' },
-      { text: '已撤回：2024-10-03「他来找我……我没开门」。' },
+      { text: '已撤回：2024-10-03。需在自检时展开。' },
       { text: '待覆盖：身份「调查记者（借用）」。' }
     ],
     related: [
@@ -333,7 +333,7 @@ export const PARSE_ENTRIES = {
 
   '/logs/ops_schedule.log': {
     what: [
-      { text: '园区四个设施的每日任务排期。' }
+      { text: '园区设施与病房设备的每日任务排期。B-2 评估灯每日两次，床头灯独立供电。' }
     ],
     notes: [
       { text: '旋转木马低频诱导场 2.3Hz；过山车心率采样 500Hz。' },

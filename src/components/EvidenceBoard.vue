@@ -116,7 +116,13 @@ onMounted(() => {
     store.boardFirstOpen = false
   }
 })
-const cards = computed(() => store.evidenceIds.map((id) => ({ key: id, ...EVIDENCE[id] })).filter((c) => c.title))
+const cards = computed(() => store.evidenceIds.map((id) => ({
+  key:id,...EVIDENCE[id],
+  ...(id==='ev_marta' && store.choices.visitTranscript?.length ? {
+    time:'探视会话',
+    body:[...store.choices.visitTranscript,store.choices.e07_ended?'[SYS] 呼吸停止。探视记录 1。':store.choices.e07_refused?'[SYS] 维持继续。探视记录 1。':'[SYS] 已存通话片段。'].join('\n')
+  }:{})
+})).filter((c) => c.title))
 // 分母取证据表实际键数，加卡自动跟随
 const total = computed(() => Object.keys(EVIDENCE).length)
 const visits = computed(() =>

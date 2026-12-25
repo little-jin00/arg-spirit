@@ -1,4 +1,5 @@
 <template>
+  <router-link v-if="store.choices.relayRecovered" to="/inside/">本机转发规则 · 公司入口（缓存）</router-link>
   <div class="mail">
     <!-- 顶栏 -->
     <header class="m-head">
@@ -253,7 +254,7 @@
                   v-if="currentMail.readAt"
                   class="rd-read"
                 >
-                  已读 · {{ currentMail.readAt }}
+                  <details><summary>已读 · 原始回执</summary>首次打开　{{ currentMail.readAt }}<br>本次查阅　{{store.choices.chenViewed || "—"}}</details>
                 </p>
               </div>
               <span class="tag-sched">定时发送</span>
@@ -263,8 +264,8 @@
               <p>这封邮件是定时发送的。如果你收到它，说明我三天没登录这个邮箱，也说明我没回来。</p>
               <p>四十一个收件人的名单是从一个旧论坛后台导出的，你可能不认识我。没关系，我总得把这些东西发出去。</p>
               <p>三个月前我接了个选题，跟城西那家余晖乐园有关，我以为是查账。</p>
-              <p>10 月 3 号我在园区待到闭园，在旋转木马那一带的长椅上坐了一下午，旁边有人喂鸽子，饲料撒了一地。我带了录音笔，回放是空的。</p>
-              <p>晚上回酒店，有人敲了很久的门，我问是谁，外面没人应；猫眼里走廊灯关着，黑得什么都看不清，我就没开。第二天早上才发现门把手上多了一道不深的划痕，像钥匙蹭的。</p>
+              <p>10 月 3 号我在园区待到闭园，在旋转木马那一带的长椅上坐了一下午，旁边有人喂鸽子，饲料撒了一地。临近闭园我去了一趟旧值班室。带去的那支 R06，只有那天的录音回放是空的。</p>
+              <p>晚上回酒店，有人敲了很久的门，我问是谁，外面没人应；猫眼里走廊灯关着，黑得什么都看不清，我就没开。刚才从里面压了一下把手，摸着有点刮手。凑近了才看见一道新的划痕。</p>
               <p>我不知道自己是不是已经被跟上了。</p>
               <p>说正事。你去他们官网（<a
                 href="#"
@@ -294,13 +295,14 @@
               <p>这是一封系统退信。</p>
               <p>您所在的群发列表（41 人）中，陈默 &lt;chen.mo@postbox.com&gt; 于 2024-10-06 21:47 发出的邮件，有 6 个收件地址无法投递：</p>
               <p>
-                02****@qq.com　—— 邮箱已注销<br />
-                13****@163.com　—— 收件人不存在<br />
-                li****@gmail.com　—— 邮箱已停用<br />
+                转发序号　／　脱敏邮箱　／　原因<br />
+                02　／　02****@qq.com　—— 邮箱已注销<br />
+                07　／　13****@163.com　—— 收件人不存在<br />
+                13　／　li****@gmail.com　—— 邮箱已停用<br />
                 ……（其余 3 条略）
               </p>
               <p>其余 35 个地址已成功送达。</p>
-              <p>本退信抄送列表全体成员。</p>
+              <p>本退信抄送列表全体成员。</p><Correspondence id="bounce"/>
             </div>
           </div>
 
@@ -342,6 +344,7 @@
               >
                 {{ p }}
               </p>
+              <Correspondence :id="currentMail.id" :key="currentMail.id"/>
               <p
                 v-if="currentMail.link"
                 class="rd-link"
@@ -374,6 +377,7 @@
 </template>
 
 <script setup>
+import Correspondence from '../components/Correspondence.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGameStore } from '../stores/game'
@@ -433,6 +437,7 @@ function openMail (id) {
   mode.value = 'read'
   current.value = id
   store.markMailRead(id)
+  if(id==='chen')store.setChoice('chenViewed',store.nextMailTime())
   // 打开陈默的开场信即视为附件已装载，证据板随之解锁
   if (id === 'chen') store.unlockBoard()
 }
@@ -490,6 +495,17 @@ function sendCompose () {
   if (!to || !to.includes('@')) {
     composeError.value = '收件人地址格式不正确。'
     return
+  }
+  if(store.choices.trace_expired || (store.timerStart!==null && Date.now()>=store.timerStart+store.timerDuration)){
+    if(to.toLowerCase()==='e09.relay@postbox.com' && store.events.forum_e09_opened){
+      store.setChoice('relayRecovered',true)
+      composeError.value='追踪已截止。地址匹配本机转发规则，未寄出。'
+    } else composeError.value='追踪已截止，外发已停用。'
+    return
+  }
+  if(store.choices.c6_ending){ composeError.value='会话已归档。请在结局记录中继续调查。'; return }
+  if(to.toLowerCase()==='dengmama@postbox.com' && !store.choices.directConsent){
+    composeError.value='尚未交换地址，请从周寒转寄的信中回复。';return
   }
   const entry = store.sendMail({
     to,

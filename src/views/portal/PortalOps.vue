@@ -3,6 +3,7 @@
     <h1 class="pg-title">
       运营看板
     </h1>
+    <PortalCheck/>
     <p class="pg-sub">
       数据来源：园区票务系统 · 售出票数 · 截至 {{ OPS_MONTHLY[OPS_MONTHLY.length - 1].month }}
     </p>
@@ -78,6 +79,7 @@
 </template>
 
 <script setup>
+import PortalCheck from '../../components/PortalCheck.vue'
 import PortalLayout from '../../components/PortalLayout.vue'
 import { OPS_MONTHLY } from '../../data/portalData'
 

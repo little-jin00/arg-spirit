@@ -17,6 +17,7 @@
       <p><b>一</b>、该记者（陈某，31岁）于2024年10月3日持有效门票到访本园，监控显示其于当日17:42正常离园。本园已全力配合警方调查。
       </p>
 
+      <details @toggle="$event.target.open && store.setChoice('s12Source0',true)"><summary>附件 01　西门统计摘要</summary>17:42　T17　／　票码核销。该批次只保留票码，持票人一栏为空。<br><router-link to="/park/rides/carousel">当日设施问答 · 星光回旋</router-link></details>
       <p><b>二</b>、网传"本园与多起失踪案有关"系恶意造谣。相关信息源自主流网络论坛<a
           href="#"
           class="forum-link"
@@ -56,6 +57,8 @@
 </template>
 
 <script setup>
+import {useGameStore} from '../stores/game'
+const store=useGameStore()
 import { ref } from 'vue'
 
 const showExitTip = ref(false)

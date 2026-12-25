@@ -16,7 +16,7 @@
     <!-- 主导航 -->
     <header class="pk-head">
       <router-link
-        to="/"
+        to="/park"
         class="pk-brand"
       >
         <ShiningSun :size="46" />
@@ -26,7 +26,7 @@
         </div>
       </router-link>
       <nav class="pk-nav">
-        <router-link to="/">首页</router-link>
+        <router-link to="/park">首页</router-link>
         <a href="#rides">游乐设施</a>
         <a href="#tickets">门票年卡</a>
         <router-link to="/news">新闻中心</router-link>

@@ -3,6 +3,7 @@
     <h1 class="pg-title">
       我的工单
     </h1>
+    <PortalCheck/>
     <p class="pg-sub">
       账号交接流程自动生成 · 负责人 {{ owner }}
     </p>
@@ -62,12 +63,11 @@
         {{ t.note }}
       </p>
 
-      <p
-        v-if="t.handover"
-        class="tk-handover"
-      >
-        {{ t.handover }}
-      </p>
+      <details v-if="t.handover" @toggle="$event.target.open && store.setChoice('ticket_seen',true)">
+        <summary style="cursor:pointer">交接记录 · 查看签署栏</summary>
+        <p class="tk-handover">{{t.handover}}</p>
+        <p>关联交班便笺　2019-07-19　B 区接收人 K.　“请在这里稍候，我去去就回。”</p>
+      </details>
 
       <div
         v-if="t.id === 'T-2293' && granted && !review"
@@ -140,6 +140,7 @@
 </template>
 
 <script setup>
+import PortalCheck from '../../components/PortalCheck.vue'
 import { computed, onMounted, ref } from 'vue'
 import PortalLayout from '../../components/PortalLayout.vue'
 import { useGameStore } from '../../stores/game'
@@ -149,12 +150,6 @@ const store = useGameStore()
 const granted = computed(() => !!store.choices.c3_persephone_granted)
 const review = computed(() => store.choices.c3_review_submitted || null)
 
-// 打开工单页即算读到 T-2293 的交接记录，解锁 E-07 的许诺者话题
-onMounted(() => {
-  if (TICKETS.some((t) => t.id === 'T-2293')) {
-    store.setChoice('ticket_seen', true)
-  }
-})
 
 const reviewConclusion = ref('未发现未登记的外部访问记录')
 const reviewNote = ref('')
@@ -166,7 +161,7 @@ const tickets = computed(() =>
     const reviewed = review.value
     const flow = t.flow.map((f, i) => {
       if (i === 2 && granted.value) {
-        return { t: '2024-10-17 09:12', s: '已授权（只读） · 待复核', done: true }
+        return { t: store.choices.grantTime || '旧档未记录', s: '已授权（只读） · 待复核', done: true }
       }
       if (i === 3 && reviewed) {
         return { t: reviewed.at, s: '已复核 · 已提交安全运营部', done: true }
@@ -196,7 +191,7 @@ function submitReview () {
   store.setChoice('c3_review_submitted', {
     conclusion: reviewConclusion.value,
     note,
-    at: '2024-10-18 10:26'
+    at: store.nextMailTime()
   })
 }
 

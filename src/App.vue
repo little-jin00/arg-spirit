@@ -16,11 +16,12 @@ const records = useRecordsStore()
 records.init()
 const themeClass = computed(() => `theme-${route.meta.theme || 'forum'}`)
 // 命令行/系统深层页面保持沉浸：不挂证据板与倒计时悬浮组件
+const welcome = computed(() => route.name === 'welcome' || !route.matched.length)
 const isSystem = computed(() => route.meta.theme === 'system')
 
 // 跨标签页同步：站内链接会在新标签打开，各标签有自己的 Pinia 状态。
 // 监听 storage 与窗口重新获得焦点，始终以 localStorage 里的最新存档为准。
-const SYNC_KEYS = ['arg_save_v1', 'arg_evidence_board_v1', 'arg_my_records_v1']
+const SYNC_KEYS = ['arg_save_v1', 'arg_evidence_board_v1', 'arg_my_records_v1', 'arg_read_files_v1', 'arg_endings_v1', 'arg_scenes_v1', 'arg_ng_plus']
 function syncAcrossTabs (e) {
   if (e && e.key && !SYNC_KEYS.includes(e.key)) return
   store.syncFromStorage()
@@ -35,7 +36,7 @@ function onVisibilityChange () {
 
 // 归零覆盖层是模态：回车关闭，捕获阶段拦下，避免同时触发底下的输入框
 function onTraceKey (e) {
-  if (!store.traceOverlay || e.key !== 'Enter') return
+  if (welcome.value || !store.traceOverlay || e.key !== 'Enter') return
   e.preventDefault()
   e.stopPropagation()
   store.closeTraceOverlay()
@@ -65,13 +66,13 @@ onBeforeUnmount(() => {
       v-if="store.boardUnlocked"
       v-show="!isSystem"
     />
-    <TimerDot :clock="!isSystem" />
+    <TimerDot v-if="!welcome" :clock="!isSystem" />
     <TextClipMenu v-if="!isSystem && store.boardUnlocked" />
-    <AlertModal />
-    <DevNoticeModal />
+    <AlertModal v-if="!welcome" />
+    <DevNoticeModal v-if="!welcome" />
 
     <div
-      v-if="store.traceOverlay"
+      v-if="!welcome && store.traceOverlay"
       class="trace-overlay"
       role="dialog"
       aria-modal="true"

@@ -52,7 +52,7 @@
       <div class="mat-cols">
         <div class="mat-copy">
           <h3>这是什么</h3>
-          <p>IT 服务台在检测到账号连续验证失败后自动签发的一次性凭据。</p>
+          <p>已登录员工可在此自助申请一次性维护凭据。</p>
 
           <h3>用途</h3>
           <p>
@@ -61,7 +61,7 @@
             不能用于门户登录，也不能提升账号权限。
           </p>
 
-          <h3>为什么会出现</h3>
+          <h3>异常登录时如何处理</h3>
           <p>本周计划维护名单内的账号，在连续失败后会自动签发，便于值班人员在维护窗口内排查。</p>
         </div>
 
@@ -86,8 +86,8 @@
           <p class="mat-note">
             有效期 30 分钟，单次使用。进入终端后即消耗；同一标签页刷新不重复扣。
           </p>
-          <div class="mat-state">
-            <span class="mat-label">过期后</span>
+          <div v-if="!tokenValid && !tokenUsed" class="mat-state">
+            <span class="mat-label">失效示例</span>
             <p class="mat-expired">令牌已过期。请重新申请。</p>
           </div>
         </div>

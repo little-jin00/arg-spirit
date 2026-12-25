@@ -3,6 +3,8 @@
     <h1 class="pg-title">
       访客与接待
     </h1>
+    <p v-if="store.choices.opsChecked">清场统计规则　内部交接后不计游客滞留。请核对接待方与交班时间。</p>
+    <p v-if="store.choices.portal_visit_seen"><router-link to="/inbox">匿名访客采访补件 · 请在周寒来信中申请转寄</router-link></p>
     <p class="pg-sub">
       东侧门岗登记 · 由接待人全程陪同 · 按登记日期调阅
     </p>

@@ -44,6 +44,10 @@
       </div>
 
       <!-- 碎片：选中可见。标题极浅灰若隐若现，正文 2px 透明 -->
+      <details @toggle="$event.target.open && store.setChoice('sunBack',true)">
+        <summary style="cursor:pointer">翻到画背 · 铅笔字</summary>
+        <p>太阳右边补过一次。妈妈穿白大褂来接的时候，我把它塞进她的口袋。　M.</p>
+      </details>
       <div class="frag">
         <div class="frag-title">页边注记</div>
         <p class="frag-body">
